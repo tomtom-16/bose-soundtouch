@@ -2,6 +2,8 @@
 :root{--bg:#0b0b0f;--card:#17171c;--card2:#1f1f26;--txt:#f2f2f5;--dim:#8e8e96;
 --acc:#3b82f6;--accD:#1d4ed8;--ok:#34d399;--danger:#b91c1c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* Éviter le zoom au double toucher sur les boutons, notamment ceux du volume. */
+button{touch-action:manipulation}
 body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--txt);
 margin:0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));max-width:480px;margin:auto;
 padding-top:calc(16px + env(safe-area-inset-top))}

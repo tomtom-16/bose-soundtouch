@@ -68,6 +68,8 @@ principal suivent ce choix, ainsi que le bouton d’arrêt en haut à droite du 
 de lecture, visible uniquement quand la sélection joue. En mode **Toutes**, les
 curseurs de volume individuels de chaque enceinte s’affichent directement sous
 le volume principal. Ils sont masqués lorsqu’une seule enceinte est sélectionnée.
+Sur mobile, les boutons permettent les appuis rapides répétés sans zoom au double
+toucher, notamment pour le volume ; le zoom à deux doigts reste disponible.
 Lancer une station ou arrêter la lecture
 sur une enceinte seule la détache de son groupe éventuel ; si elle était maître,
 le groupe est dissous.
