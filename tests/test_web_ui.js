@@ -34,6 +34,7 @@ const writes=[];
 let speakerConfig={Living:{ip:'192.0.2.1',deviceID:'AABBCCDDEEFF'}};
 let fail=false;
 let discoverySpeakers=[],waitDiscovery=null;
+let tuneInStations=[],waitTuneIn=null;
 let waitButtons=null;
 let buttonsResult={ok:true,available:true,speakers:{}};
 const discovered={name:'Bureau <Bose>',ip:'192.0.2.8',deviceID:'123456ABCDEF',model:'SoundTouch 10'};
@@ -41,6 +42,7 @@ const context=vm.createContext({document:{getElementById:get,createElement:()=>n
   Option:function(textContent,value){Object.assign(this,{textContent,value})},
   fetch:async (p,options)=>{requests.push(p);if(options)writes.push(options);
     if((p==='/api/speakers/discover'||p==='/api/speakers/identify')&&waitDiscovery)await waitDiscovery;
+    if(p.startsWith('/api/stations/tunein?')&&waitTuneIn)await waitTuneIn;
     if(p==='/api/buttons/check'&&waitButtons)await waitButtons;
     if(p==='/api/speakers'&&options&&!fail){
       speakerConfig=Object.fromEntries(JSON.parse(options.body).speakers.map(s=>[s.name,
@@ -48,6 +50,7 @@ const context=vm.createContext({document:{getElementById:get,createElement:()=>n
     }
     return {ok:!fail,json:async()=>fail?{ok:false,error:'test failure'}:
       p==='/api/stations'?{stations:{one:{note:'One',url:'https://example.com/live'}},revision:'revision-1',usages:{one:{direct:[{scope:'default',numbers:['1']}],effective:[{scope:'Living',numbers:['1']}]}}}:
+      p.startsWith('/api/stations/tunein?')?{ok:true,stations:tuneInStations}:
       p==='/api/speakers/discover'?{ok:true,speakers:discoverySpeakers}:
       p==='/api/speakers/identify'?{ok:true,speaker:discovered}:
       (p==='/api/buttons'||p==='/api/buttons/check')?buttonsResult:
@@ -197,11 +200,42 @@ function render(){vm.runInContext('render(status)',context)}
   get('stationList').children[0].children[1].onclick();
   assert.equal(get('stationName').value,'One');
   assert.equal(get('stationEdit').open,true);
+  assert.equal(get('stationTuneIn').hidden,true);
   get('stationName').value='Renamed';
   await get('stationForm').onsubmit({preventDefault(){}});
   assert.deepEqual(JSON.parse(writes.at(-1).body),{action:'save',id:'one',name:'Renamed',url:'https://example.com/live',revision:'revision-1'});
   get('stationAdd').onclick();
+  assert.equal(get('stationTuneIn').hidden,false);
   assert.equal(get('stationName').value,'');
+  const beforeTuneIn=writes.length;
+  get('stationName').value='Radio & Jazz';
+  await get('stationTuneInSearch').onclick();
+  assert.ok(requests.includes('/api/stations/tunein?q=Radio%20%26%20Jazz'));
+  assert.match(get('stationTuneInStatus').textContent,/Aucune station/);
+  fail=true;
+  await get('stationTuneInSearch').onclick();
+  assert.equal(get('stationTuneInStatus').textContent,'test failure');
+  fail=false;
+  tuneInStations=[{name:'Radio <Jazz>',url:'tunein:s42',description:'Jazz à Paris'}];
+  let finishTuneIn;
+  waitTuneIn=new Promise(resolve=>{finishTuneIn=resolve});
+  const pendingSearch=get('stationTuneInSearch').onclick();
+  assert.equal(get('stationTuneInSearch').disabled,true);
+  get('stationName').value='Jazz';get('stationName').oninput();
+  finishTuneIn();await pendingSearch;waitTuneIn=null;
+  assert.equal(get('stationTuneInResults').children.length,0);
+  await get('stationTuneInSearch').onclick();
+  const tuneInOption=get('stationTuneInResults').children[0];
+  assert.equal(tuneInOption.textContent,'Radio <Jazz>');
+  assert.equal(tuneInOption.children[0].textContent,'Jazz à Paris');
+  tuneInOption.onclick();
+  assert.equal(get('stationName').value,'Radio <Jazz>');
+  assert.equal(get('stationUrl').value,'tunein:s42');
+  assert.equal(writes.length,beforeTuneIn);
+  await get('stationForm').onsubmit({preventDefault(){}});
+  assert.deepEqual(JSON.parse(writes.at(-1).body),{action:'save',id:null,name:'Radio <Jazz>',url:'tunein:s42',revision:'revision-1'});
+  assert.equal(get('stationSearch').value,'');
+  get('stationAdd').onclick();
   const beforeCancel=writes.length;
   await get('stationCancel').onclick();
   assert.equal(get('stationEdit').open,false);

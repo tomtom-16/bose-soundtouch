@@ -1,13 +1,14 @@
 """Catalogue edits use isolated files and never contact speakers."""
 import json
 import http.client
+import io
 import threading
 from http.server import ThreadingHTTPServer
 import os
 import tempfile
 import unittest
 from unittest.mock import patch
-from soundtouch import config, server as web_server
+from soundtouch import config, server as web_server, tunein
 
 
 class StationConfigurationTests(unittest.TestCase):
@@ -70,9 +71,9 @@ class StationConfigurationTests(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
-        def request(method, payload=None, headers=None):
+        def request(method, payload=None, headers=None, path='/api/stations'):
             connection = http.client.HTTPConnection(*server.server_address, timeout=3)
-            connection.request(method, '/api/stations', body=json.dumps(payload) if payload is not None else None,
+            connection.request(method, path, body=json.dumps(payload) if payload is not None else None,
                                headers=headers if headers is not None else {'Content-Type': 'application/json'})
             response = connection.getresponse()
             result = response.status, json.loads(response.read())
@@ -87,6 +88,38 @@ class StationConfigurationTests(unittest.TestCase):
         self.assertEqual(request('POST', payload)[0], 400)
         snapshot = request('GET')[1]
         self.assertEqual(snapshot['stations']['radio']['note'], 'Updated')
+        tunein_search = '/api/stations/tunein'
+        with patch.object(tunein.urllib.request, 'urlopen') as upstream:
+            self.assertEqual(request('GET', path=tunein_search)[0], 400)
+            upstream.assert_not_called()
+            upstream.return_value = io.BytesIO(b'invalid OPML')
+            self.assertEqual(request('GET', path=tunein_search + '?q=Radio')[0], 502)
+            upstream.return_value = io.BytesIO("""
+                <opml><head><status>200</status></head><body>
+                  <outline type="audio" text="Radio &amp; Jazz Live" guide_id="s43"/>
+                  <outline text="Stations">
+                    <outline type="audio" text="Radio &amp; Jazz" guide_id="s42" subtext="Jazz à Paris"/>
+                    <outline type="audio" text="Radio &amp; Jazz" guide_id="s42"/>
+                    <outline type="audio" text="Le podcast Radio &amp; Jazz" guide_id="p43"/>
+                    <outline type="link" text="Radio &amp; Jazz" guide_id="s44"/>
+                    <outline type="audio" text="Autre station" guide_id="s45"/>
+                  </outline>
+                </body></opml>
+                """.encode())
+            self.assertEqual(request('GET', path=tunein_search + '?q=R%C3%A1dio%20%26%20Jazz'), (200, {
+                'ok': True, 'stations': [
+                    {'name': 'Radio & Jazz', 'url': 'tunein:s42', 'description': 'Jazz à Paris'},
+                    {'name': 'Radio & Jazz Live', 'url': 'tunein:s43', 'description': ''},
+                ],
+            }))
+            upstream.assert_called_with(
+                'https://opml.radiotime.com/Search.ashx?query=R%C3%A1dio+%26+Jazz&formats=mp3%2Caac', timeout=6)
+        self.assertEqual(request('GET')[1], snapshot)
+        self.assertEqual(request('POST', dict(action='save', name='Radio & Jazz', url='tunein:s42',
+                                             revision=snapshot['revision']))[0], 200)
+        snapshot = request('GET')[1]
+        self.assertIn({'note': 'Radio & Jazz', 'url': 'tunein:s42'}, snapshot['stations'].values())
+        self.assertEqual(config.load_json(config.PRESETS_PATH, {}), self.presets)
         payload = dict(action='delete', id='radio', confirmed=True, revision=snapshot['revision'])
         with patch.object(config.os, 'replace', side_effect=OSError('read only')):
             self.assertEqual(request('POST', payload)[0], 500)

@@ -116,8 +116,11 @@ recherche filtre les noms sans tenir compte des majuscules ou des accents.
 Le bouton d’ajout vert, représenté par un plus entouré blanc sans texte, se trouve à droite
 du champ de recherche.
 Chaque ligne affiche le titre puis les icônes de modification et de suppression.
-L’ajout et la modification ouvrent une fenêtre dédiée avec le nom et la source :
-il n’est plus nécessaire de descendre sous la liste pour accéder au formulaire.
+L’ajout et la modification ouvrent une fenêtre dédiée avec le nom et la source.
+À l’ajout, saisissez un nom puis cliquez sur **Rechercher sur TuneIn**.
+Choisir un résultat préremplit le nom et la source `tunein:s…`. Le bouton
+**Enregistrer** ajoute la station au catalogue sans l’affecter à un preset
+ni lancer la lecture. La saisie manuelle du nom et de la source reste disponible.
 Annuler revient au catalogue sans enregistrer.
 Le nom affiché peut changer sans modifier l’identifiant interne ni les presets.
 Une confirmation de suppression liste les affectations globales, individuelles et

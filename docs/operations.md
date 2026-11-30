@@ -111,8 +111,16 @@ curl -sS http://127.0.0.1:8077/api/status
   `docker compose restart bose-radio`.
 - Un changement JSON ne nécessite pas de reconstruire les images.
 - Après changement du code ou des Dockerfiles : `docker compose up -d --build`.
+- Pour tester des modifications locales sans commit sur une stack déjà à jour,
+  transférer les fichiers de code concernés dans le dossier de la stack sur la
+  LXC. Pour une modification limitée à Python et à l’interface web, lancer
+  `docker compose up -d --build --no-deps bose-radio` depuis ce dossier.
+  La recréation du proxy peut interrompre une lecture en cours.
 - Après changement de `.env` ou de Compose : `docker compose up -d` pour recréer
   les conteneurs avec les nouveaux montages.
+
+La recherche de stations TuneIn passe par le proxy Python. Pour l’utiliser,
+le conteneur `bose-radio` doit pouvoir joindre `opml.radiotime.com` en HTTPS.
 
 Pour envoyer une commande Python dans le conteneur :
 

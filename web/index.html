@@ -25,6 +25,11 @@
 <form id="stationForm">
 <fieldset id="stationFields" class="speaker-editor">
 <label>Nom affiché<input id="stationName" required maxlength="100" autocomplete="off"></label>
+<div id="stationTuneIn" hidden>
+<button id="stationTuneInSearch" type="button" class="action">Rechercher sur TuneIn</button>
+<p id="stationTuneInStatus" class="hint" role="status"></p>
+<div id="stationTuneInResults"></div>
+</div>
 <label>URL du flux ou source TuneIn<input id="stationUrl" required maxlength="4096" placeholder="https://… ou tunein:s12345" autocomplete="off"></label>
 <p class="hint"><span id="stationPresetsHint">Modifier une station conserve ses presets. </span>Utilisez l’URL du flux audio, plutôt que celle du site de la radio.</p>
 <div class="settings-actions"><button type="button" id="stationCancel" class="action">Annuler</button><button id="stationSave" type="submit" class="action">Enregistrer</button></div>

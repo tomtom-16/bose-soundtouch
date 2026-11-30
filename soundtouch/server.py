@@ -3,7 +3,7 @@ import sys, json, re, threading
 import urllib.parse
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from . import buttons, config, device, discovery, playback, streaming, watchdog
+from . import buttons, config, device, discovery, playback, streaming, tunein, watchdog
 
 
 # Table fermée : aucun chemin fourni par le client n’est ouvert sur disque.
@@ -91,6 +91,14 @@ class ProxyHandler(BaseHTTPRequestHandler):
         if path == "/api/stations":
             with config._CONFIG_LOCK:
                 return self._json(config.station_snapshot())
+        if path == "/api/stations/tunein":
+            try:
+                stations = tunein.search_stations(qs.get("q", [""])[0])
+            except ValueError as e:
+                return self._json({"ok": False, "error": str(e)}, 400)
+            except OSError:
+                return self._json({"ok": False, "error": "Recherche TuneIn indisponible. Réessayez ou saisissez la source manuellement."}, 502)
+            return self._json({"ok": True, "stations": stations})
         if path == "/api/presets":
             with config._CONFIG_LOCK:
                 return self._json({"presets": config.load_json(config.PRESETS_PATH, {}),

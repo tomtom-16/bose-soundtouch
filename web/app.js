@@ -340,7 +340,50 @@ async function writeSpeakers(speakers,deleting=false){
     $('speakerDeleteConfirm').disabled=false;renderSpeakerList()}
 }
 let stationConfig=null,stationEditing=null,stationDeleting=null,stationSaving=false;
+let tuneInSearchGeneration=0;
 function stationLabel(id,value){return value&&typeof value==='object'?(value.note||pretty(id)):pretty(id)}
+function clearTuneInSearch(){
+  tuneInSearchGeneration++;
+  $('stationTuneInResults').replaceChildren();
+  $('stationTuneInStatus').textContent='';
+  $('stationTuneInSearch').disabled=false;
+}
+async function searchTuneIn(){
+  const query=$('stationName').value.trim();
+  if(!query){
+    $('stationTuneInStatus').textContent='Saisissez un nom de station.';
+    $('stationName').focus();
+    return;
+  }
+  clearTuneInSearch();
+  const generation=tuneInSearchGeneration,dialog=$('stationEdit');
+  const isCurrent=()=>generation===tuneInSearchGeneration&&dialog.open&&!dialog.classList.contains('closing');
+  const search=$('stationTuneInSearch'),status=$('stationTuneInStatus');
+  search.disabled=true;
+  status.textContent='Recherche sur TuneIn…';
+  try{
+    const {stations}=await api('/api/stations/tunein?q='+encodeURIComponent(query));
+    if(!isCurrent())return;
+    status.textContent=stations.length===0?'Aucune station trouvée sur TuneIn.':
+      stations.length===1?'1 station trouvée.':stations.length+' stations trouvées.';
+    for(const station of stations){
+      const option=document.createElement('button');
+      option.type='button';option.className='action';option.textContent=station.name;
+      if(station.description){
+        const description=document.createElement('small');description.textContent=station.description;
+        option.appendChild(description);
+      }
+      option.onclick=()=>{
+        $('stationName').value=station.name;
+        $('stationUrl').value=station.url;
+        clearTuneInSearch();
+        $('stationSave').focus();
+      };
+      $('stationTuneInResults').appendChild(option);
+    }
+  }catch(e){if(isCurrent())status.textContent=e.message}
+  finally{if(isCurrent())search.disabled=false}
+}
 function editStation(id=null){
   stationEditing=id;
   const value=id===null?null:stationConfig.stations[id];
@@ -348,6 +391,8 @@ function editStation(id=null){
   $('stationUrl').value=typeof value==='string'?value:value?.url||'';
   $('stationEditTitle').textContent=id===null?'Ajouter une station':'Modifier une station';
   $('stationPresetsHint').hidden=id===null;
+  $('stationTuneIn').hidden=id!==null;
+  clearTuneInSearch();
   $('stationEditError').textContent='';$('stationEdit').showModal();$('stationName').focus();
 }
 function renderStationList(){
@@ -391,6 +436,8 @@ $('stationsOpen').onclick=async()=>{
 $('stationsClose').onclick=()=>{if(!stationSaving)return closeDialog($('stationsSettings'))};
 $('stationsSettings').oncancel=e=>{e.preventDefault();if(!stationSaving)return closeDialog($('stationsSettings'))};
 $('stationAdd').onclick=()=>editStation();
+$('stationTuneInSearch').onclick=searchTuneIn;
+$('stationName').oninput=clearTuneInSearch;
 $('stationSearch').oninput=renderStationList;
 $('stationCancel').onclick=()=>{if(!stationSaving)return closeDialog($('stationEdit'))};
 $('stationEdit').oncancel=e=>{e.preventDefault();if(!stationSaving)return closeDialog($('stationEdit'))};
@@ -403,6 +450,7 @@ async function writeStation(payload){
   try{
     await api('/api/stations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,revision:stationConfig.revision})});
     await closeDialog($('stationEdit'));toast(payload.action==='delete'?'Station supprimée':'Station enregistrée');
+    if(payload.action==='save'&&payload.id===null)$('stationSearch').value='';
     await loadStations();await refresh();
   }catch(e){$(payload.action==='delete'?'stationsError':'stationEditError').textContent=e.message;try{await loadStations()}catch{}}
   finally{stationSaving=false;$('stationFields').disabled=false;$('stationAdd').disabled=false;

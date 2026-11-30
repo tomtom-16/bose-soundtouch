@@ -129,7 +129,11 @@ border-radius:8px;background:var(--card);color:var(--txt);font:inherit}
 #presetEditors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .preset-button{min-height:90px;text-align:left;overflow-wrap:anywhere}
 .preset-button strong{display:block;font-size:12px;color:var(--dim);margin-bottom:8px}
-#presetChoices .action{display:block;width:100%;margin:8px 0;text-align:left;overflow-wrap:anywhere}
+#presetChoices .action,#stationTuneInResults .action{display:block;width:100%;margin:8px 0;text-align:left;overflow-wrap:anywhere}
+#stationTuneInStatus{margin:0}
+#stationTuneInStatus:not(:empty){margin:8px 0}
+#stationTuneIn{margin-bottom:10px}
+#stationTuneInResults small{display:block;color:var(--dim);margin-top:4px}
 #presetChoices [aria-pressed="true"]{border:1px solid var(--acc)}
 #stationEditError,#speakerEditError,#speakerDeleteError,#presetPickerError{color:#fca5a5}
 .settings-head,.settings-actions{display:flex;justify-content:space-between;align-items:center;gap:10px}
