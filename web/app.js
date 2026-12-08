@@ -125,6 +125,8 @@ function buildSpeakers(speakers){
     $('spkList').appendChild(r)});
 }
 function render(st){
+  const initialRender=currentStatus===null;
+  const playingSpeakers=st.speakers.filter(s=>s.playStatus==='PLAY_STATE');
   const signatureSpeakers=JSON.stringify(st.speakers.map(s=>[s.name,s.ip]));
   const changed=signatureSpeakers!==speakerSignature;speakerSignature=signatureSpeakers;
   currentStatus=st;
@@ -140,7 +142,8 @@ function render(st){
       b.value=s.ip;b.onclick=()=>selectTarget(s.ip);$('target').appendChild(b);
     });
     const preferred=st.speakers.find(s=>s.name===st.default_speaker||s.ip===st.default_speaker);
-    if(!selectedTarget)selectedTarget=preferred?.ip||st.speakers[0]?.ip||'all';
+    const onlyPlaying=initialRender&&playingSpeakers.length===1?playingSpeakers[0]:null;
+    if(!selectedTarget)selectedTarget=onlyPlaying?.ip||preferred?.ip||st.speakers[0]?.ip||'all';
   }
   const target=selectedTarget;
   Array.from($('target').children).forEach(b=>{
@@ -168,9 +171,9 @@ function render(st){
       'Une enceinte est injoignable. Sélectionnez une enceinte disponible.'):'';
   });
   $('conn').classList.remove('off');$('connTxt').textContent=
-    st.speakers.filter(s=>s.playStatus=='PLAY_STATE').length+'/'+st.speakers.length+' playing';
+    playingSpeakers.length+'/'+st.speakers.length+' playing';
   if($('spkList').childElementCount===0)buildSpeakers(st.speakers);
-  const active=st.speakers.filter(s=>(!selected||s.ip===selected.ip)&&s.playStatus==='PLAY_STATE');
+  const active=selected?playingSpeakers.filter(s=>s.ip===selected.ip):playingSpeakers;
   const live=active.length>0;
   const playingStation=active.length&&active.every(s=>s.station===active[0].station)?active[0].station:null;
   $('hero').classList.toggle('live',live);

@@ -62,7 +62,10 @@ cibles sont absents. Les fichiers copiés du serveur sont déjà présents sur c
 ils n'ont pas été remplacés par les modèles.
 
 L'adresse de l'interface web est `http://<IP-du-serveur>:8077/`.
-Le contrôle segmenté permet de choisir une enceinte. Pour une lecture synchronisée,
+Le contrôle segmenté permet de choisir une enceinte. À l’ouverture, si une seule
+enceinte joue, elle est sélectionnée automatiquement. Si aucune ou plusieurs
+enceintes jouent, la page sélectionne l’enceinte configurée par défaut, ou la
+première de la liste si aucun défaut n’est configuré. Pour une lecture synchronisée,
 choisir **Toutes**, puis toucher une station. Lecture et volume
 principal suivent ce choix, ainsi que le bouton d’arrêt en haut à droite du bloc
 de lecture, visible uniquement quand la sélection joue. En mode **Toutes**, les

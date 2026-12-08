@@ -67,6 +67,19 @@ const status={stations,presets:{default:{1:'one',2:'two',3:'three',4:'four',5:'f
 context.status=status;
 function render(){vm.runInContext('render(status)',context)}
 (async()=>{
+  status.speakers[0].playStatus='STANDBY';
+  await vm.runInContext('refresh()',context);
+  assert.equal(get('connTxt').textContent,'1/2 playing');
+  assert.equal(get('target').children[0].attributes['aria-pressed'],'false');
+  assert.equal(get('target').children[1].attributes['aria-pressed'],'true');
+  assert.equal(get('hTitle').textContent,'two');
+  assert.equal(get('stop').hidden,false);
+  get('target').children[0].onclick();
+  await vm.runInContext('refresh()',context);
+  assert.equal(get('target').children[0].attributes['aria-pressed'],'true');
+  assert.equal(get('hTitle').textContent,'Off');
+
+  status.speakers[0].playStatus='PLAY_STATE';
   render();
   assert.deepEqual(get('grid').children.map(c=>c.id),['preset-1','preset-2','preset-3','preset-4','preset-5','preset-6']);
   assert.deepEqual(get('grid').children.map(c=>c.stationId),['one','two','three','four','five','six']);
